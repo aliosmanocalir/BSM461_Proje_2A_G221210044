@@ -1,0 +1,20 @@
+metrik,boyut_veya_deger,sorgu_suresi,dosya_sayisi
+bicim_json,440.37 MB,6.656 sn,14 dosya
+z10_toplam_satir,3000000,-,-
+z10_tekrar_eden,7053,-,-
+z10_bos_magaza_id,1029,-,-
+z10_bos_urun_id,971,-,-
+z10_bos_birim_fiyat,997,-,-
+parquet_snappy,53.22 MB,0.922 sn,14 dosya
+parquet_zstd,34.45 MB,0.884 sn,14 dosya
+parquet_gzip,33.14 MB,0.503 sn,14 dosya
+z10_temiz_satir,2990951,-,-
+z8_akis_restart_olay,5350,-,-
+z8_akis_watermark_elenen,0,-,-
+z9_es_iade_kayit,10,-,-
+z9_es_gelir_kayit,10,-,-
+z11_kafka_kesinti_uretilen,5500,-,-
+z11_kafka_kesinti_spark_okunan,1152,-,-
+z11_watermark_deney_uretilen,2500,-,-
+z11_watermark_deney_giren,653,-,-
+z11_watermark_deney_elenen,275,-,-

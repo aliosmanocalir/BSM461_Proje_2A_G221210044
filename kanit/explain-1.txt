@@ -1,0 +1,84 @@
+=== SORU 4 (En Çok Gelir Getiren Ürünler) FİZİKSEL PLANI ===
+== Physical Plan ==
+AdaptiveSparkPlan (13)
++- TakeOrderedAndProject (12)
+   +- Project (11)
+      +- BroadcastHashJoin Inner BuildRight (10)
+         :- HashAggregate (6)
+         :  +- Exchange (5)
+         :     +- HashAggregate (4)
+         :        +- Project (3)
+         :           +- Filter (2)
+         :              +- Scan parquet  (1)
+         +- BroadcastExchange (9)
+            +- Filter (8)
+               +- Scan csv  (7)
+
+
+(1) Scan parquet 
+Output [5]: [adet#0L, birim_fiyat#1, tur#5, urun_id#6L, tarih#7]
+Batched: true
+Location: InMemoryFileIndex [s3a://islenmis/satis_zstd]
+PushedFilters: [IsNotNull(tur), EqualTo(tur,satis), IsNotNull(urun_id)]
+ReadSchema: struct<adet:bigint,birim_fiyat:double,tur:string,urun_id:bigint>
+
+(2) Filter
+Input [5]: [adet#0L, birim_fiyat#1, tur#5, urun_id#6L, tarih#7]
+Condition : ((isnotnull(tur#5) AND (tur#5 = satis)) AND isnotnull(urun_id#6L))
+
+(3) Project
+Output [2]: [urun_id#6L, (cast(adet#0L as double) * birim_fiyat#1) AS gelir#65]
+Input [5]: [adet#0L, birim_fiyat#1, tur#5, urun_id#6L, tarih#7]
+
+(4) HashAggregate
+Input [2]: [urun_id#6L, gelir#65]
+Keys [1]: [urun_id#6L]
+Functions [1]: [partial_sum(gelir#65)]
+Aggregate Attributes [1]: [sum#98]
+Results [2]: [urun_id#6L, sum#99]
+
+(5) Exchange
+Input [2]: [urun_id#6L, sum#99]
+Arguments: hashpartitioning(urun_id#6L, 8), ENSURE_REQUIREMENTS, [plan_id=75]
+
+(6) HashAggregate
+Input [2]: [urun_id#6L, sum#99]
+Keys [1]: [urun_id#6L]
+Functions [1]: [sum(gelir#65)]
+Aggregate Attributes [1]: [sum(gelir#65)#84]
+Results [2]: [urun_id#6L, sum(gelir#65)#84 AS toplam_gelir#85]
+
+(7) Scan csv 
+Output [3]: [urun_id#56, kategori#57, marka#58]
+Batched: false
+Location: InMemoryFileIndex [s3a://ham/boyut/satis/urunler.csv]
+PushedFilters: [IsNotNull(urun_id)]
+ReadSchema: struct<urun_id:int,kategori:string,marka:string>
+
+(8) Filter
+Input [3]: [urun_id#56, kategori#57, marka#58]
+Condition : isnotnull(urun_id#56)
+
+(9) BroadcastExchange
+Input [3]: [urun_id#56, kategori#57, marka#58]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, false] as bigint)),false), [plan_id=78]
+
+(10) BroadcastHashJoin
+Left keys [1]: [urun_id#6L]
+Right keys [1]: [cast(urun_id#56 as bigint)]
+Join type: Inner
+Join condition: None
+
+(11) Project
+Output [4]: [urun_id#6L, kategori#57, marka#58, toplam_gelir#85]
+Input [5]: [urun_id#6L, toplam_gelir#85, urun_id#56, kategori#57, marka#58]
+
+(12) TakeOrderedAndProject
+Input [4]: [urun_id#6L, kategori#57, marka#58, toplam_gelir#85]
+Arguments: 10, [toplam_gelir#85 DESC NULLS LAST], [urun_id#6L, kategori#57, marka#58, toplam_gelir#85]
+
+(13) AdaptiveSparkPlan
+Output [4]: [urun_id#6L, kategori#57, marka#58, toplam_gelir#85]
+Arguments: isFinalPlan=false
+
+
