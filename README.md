@@ -1,14 +1,11 @@
-# BSM 461 Dönem Projesi — Başlangıç Kiti
+# BSM 461 Büyük Veriye Giriş — Dönem Projesi
+## Şablon 2: Gerçek Zamanlı Satış ve Stok Takibi (Grup G221210044 · Şube 2A)
 
-Bu kit, dönem projesinde kullanacağınız bütün altyapıyı **tek komutla** bilgisayarınızda ayağa kaldırır:
-olay günlüğü (Kafka), nesne deposu (S3), toplu ve akış işleme (Spark), arama (Elasticsearch), pano (Kibana)
-ve servis deposu örneği (MongoDB).
-Ayrıca dört proje şablonu için **sahte veri üreten** bir üretici ve **doldurmanız gereken iskelet işler** içerir.
+Bu depo, bir mağaza zincirinin satış, iade ve stok girişi olaylarını uçtan uca işleyen toplu (Batch) ve gerçek zamanlı (Streaming) büyük veri hattını içerir. Sistem tek komutla Docker üzerinde ayağa kalkar: Apache Kafka 4.0.0 (KRaft), SeaweedFS S3 4.48, Apache Spark 3.5.3, Delta Lake 3.2.1, MongoDB 7.0, Elasticsearch 8.15.3 ve Kibana 8.15.3.
 
-> ⚠️ **Kit projenin iskeleti değil, zeminidir.** "Ortam kurulamadı" mazeretini ortadan kaldırmak için verilir.
-> Mimari kararlar, bileşen seçimi, bölümleme, garanti tasarımı ve analiz **sizindir** ve notlanan da odur.
-
----
+- **Grup Kodu / Şube:** `G221210044` / `2A`
+- **Grup Üyeleri:** Yunus Emre Sevindik (`G221210044`), Ali Osman Öcalır (`B221210404`), Demir Kılıç (`B231210093`)
+- **Açık Kod Deposu:** `https://github.com/aliosmanocalir/BSM461_Proje_2A_G221210044`
 
 ## 1. Gereksinimler
 
@@ -53,40 +50,25 @@ aynı anda **tek** Spark işi çalıştırın ve kullanmadığınız Kibana'yı 
 ## 2. Kurulum — beş adım
 
 ```bash
-# 1) Kit klasörüne girin
-cd kit
+```bash
+# 1) Depoyu klonlayın ve proje klasörüne girin
+git clone [https://github.com/aliosmanocalir/BSM461_Proje_2A_G221210044.git](https://github.com/aliosmanocalir/BSM461_Proje_2A_G221210044.git)
+cd BSM461_Proje_2A_G221210044
 
-# 2) Çekirdeği başlatın (ilk seferde imajlar indirilir: 5–15 dakika)
-docker compose up -d
+# 2) Çekirdek servisleri, MongoDB (--profile servis) ile Elasticsearch + Kibana'yı (--profile pano) başlatın
+docker compose --profile servis --profile pano up -d
 
 # 3) Kapsayıcıların durumuna bakın — kafka ve s3 "healthy" olmalı
 docker compose ps
 
-# 4) Doğrulayın (≈10 saniye)
-./dogrula.sh
-
-# 5) Spark tarafını da doğrulayın (ilk seferde kütüphaneler indirilir: 3–7 dakika)
+# 4) Ortamı doğrulayın (Linux / macOS / WSL)
 ./dogrula.sh --tam
+
+# Windows PowerShell için eşdeğer doğrulama komutları:
+docker compose exec araclar python araclar/dogrula.py
+docker compose exec spark spark-submit is/dogrula_spark.py
 ```
 
-Beklenen çıktı:
-
-```
-  ✅  Kafka  · yaz → oku                             yazılan mesaj geri okundu
-  ✅  S3     · kovalar ve yaz → oku                  kovalar: ham, islenmis, tablolar · yaz/oku çalışıyor
-  ✅  DuckDB · s3:// üzerinden Parquet               DuckDB s3:// üzerinden Parquet yazdı ve okudu (1 satır)
-  ➖  Elasticsearch (yalnızca --profile arama ile)   kapalı — açmak için: docker compose --profile arama up -d
-  ➖  MongoDB (yalnızca --profile servis ile)        kapalı — açmak için: docker compose --profile servis up -d
-
-  🎉 Çekirdek kit çalışıyor.
-
-✅ Spark → S3 Parquet yazdı ve okudu (1000 satır)
-✅ Delta Lake: 2 sürüm · zaman yolculuğu (sürüm 0) 1000 satır
-✅ Spark → Kafka okudu ('kit-dogrulama' konusunda 1 mesaj)
-🎉 Spark tarafı çalışıyor.
-```
-
-🔴 **Bu çıktının ekran görüntüsü, proje raporunuzun ekinde istenir** ("Ek: ortam kanıtı").
 
 ---
 
@@ -107,39 +89,43 @@ Beklenen çıktı:
 ### Dosyalar
 
 ```
-kit/
-├── docker-compose.yml        bütün servisler
-├── spark-defaults.conf       Spark'ın Kafka / S3 / Delta ayarları (her işe kendiliğinden uygulanır)
+BSM461_Proje_2A_G221210044/
+├── docker-compose.yml        bütün servisler (Kafka, SeaweedFS S3, Spark, MongoDB, Elasticsearch, Kibana)
+├── spark-defaults.conf       Spark'ın Kafka / S3 / Delta ayarları
 ├── log4j2.properties         Spark'ın ekrana yazdığı günlükleri kısar
-├── dogrula.sh                ortam denetimi
-├── bin/spark-submit          spark-submit'in sessiz hâli: kütüphane yükleme iletilerini gizler (süzülmemiş çıktı: /opt/spark/bin/spark-submit)
+├── dogrula.sh                ortam denetimi (Linux/macOS/WSL)
+├── bin/spark-submit          sessiz spark-submit sarmalayıcısı
 ├── araclar/
-│   ├── uretici.py            ⭐ dört şablon için sahte veri — akış (Kafka) ya da toplu (S3)
-│   ├── senaryo.py            grubunuzun senaryo kartı (gerçek sistem koşulları)
-│   ├── grup.py               grup kodundan veri ayarlarını ve senaryoyu türetir
-│   ├── arama_ornek.py        Elasticsearch: Türkçe analizörlü indeks + arama + toplama
-│   ├── dogrula.py            dogrula.sh'nin çalıştırdığı denemeler
-│   ├── kova_kur.py           S3 kovalarını oluşturur (kendiliğinden çalışır)
-│   ├── ortak.py              adresler ve şablon tanımları
-│   └── Dockerfile, s3.json   araç imajı ve S3 kimlik bilgileri
-└── is/
-    ├── toplu_is.py           ⭐ TOPLU HAT İSKELETİ — ham JSON → Parquet → Delta → sorgu + explain()
-    ├── akis_iskelet.py       ⭐ AKIŞ HATTI İSKELETİ — Kafka → pencere + watermark → çıktı
-    └── dogrula_spark.py      Spark denemesi (dogrula.sh --tam)
+│   ├── uretici.py            satış/iade/stok verisi üreticisi (akış ve toplu)
+│   ├── senaryo.py            G221210044 senaryo kartı
+│   ├── dogrula.py            çekirdek ortam denetimi
+│   └── ...                   yardımcı araçlar, Dockerfile, s3.json
+├── is/
+│   ├── dogrula_spark.py      Spark / S3 / Delta / Kafka doğrulama betiği
+│   ├── adim6_olcum.py        JSON → Parquet (snappy, zstd, gzip), boyut/süre ve kirli veri ölçümü
+│   ├── adim7_bolumleme.py    aday bölüm anahtarları, sıcak nokta çözümü ve tekrarların ciroya etkisi
+│   ├── toplu_is.py           S3 ve S4 toplu sorguları, explain() planı, performans ölçümü ve CSV çıktıları
+│   ├── adim9_servis.py       MongoDB servis deposu yazımı ve p50/p99 gecikme ölçümü
+│   ├── adim10_delta.py       Delta Lake sürümleme (v0, v1), DESCRIBE HISTORY ve zaman yolculuğu
+│   ├── adim10_atomik_deney.py Delta Lake vs çıplak Parquet yarıda kesme (atomiklik) deneyi
+│   ├── akis_iskelet.py       Spark Structured Streaming (10 dk kayan pencere, watermark, tekilleştirme, S3 Delta)
+│   ├── adim11_kontrol.py     akış S3 Delta çıktı ve checkpoint/sürüm kontrolü
+│   ├── adim12_arama_pano.py  Elasticsearch Türkçe analizör, arama ve toplama sorguları
+│   ├── grafik_ciz.py         toplu analiz grafiklerinin üretilmesi (S3 ve S4)
+│   └── adim13_akis_grafik.py akış pencere olay sayısı grafiğinin üretilmesi
+└── kanit/                    olcumler.csv, explain-1.txt, sorgu CSV'leri, mimari şemalar ve ekran görüntüleri
 ```
 
-⭐ işaretli dosyalar **çalışır hâlde** gelir, ama içlerindeki `TODO` satırları sizin işinizdir.
+
 
 ---
 
 ## 4. Veri üretici
 
-> 🔑 **Önce grup kodunuz:** üç üyenin öğrenci numaralarından **en küçüğü** (ör. `B231210001`). Üreticiyi her zaman
-> `--grup <kodunuz>` ile çalıştırın: veriniz ve senaryonuz bu koddan türetilir, başka gruplarınkinden farklıdır.
-> Aynı kod her seferinde **aynı veriyi** üretir. `--grup` vermezseniz yalnızca deneme amaçlı ÖRNEK veri üretilir.
+> 🔑 **Grup kodumuz:** `G221210044` (şablon: `satis`). Üretici bu kodla her seferinde aynı veriyi üretir.
 >
 > ```bash
-> docker compose exec araclar python araclar/senaryo.py --grup <kodunuz> --sablon <şablon>   # senaryo kartınız
+> docker compose exec araclar python araclar/senaryo.py --grup G221210044 --sablon satis
 > ```
 
 Dört şablonun her biri için gerçekçi olaylar üretir. **Bilerek kusurlu** veri üretir; çünkü gerçek veri öyledir
@@ -161,15 +147,14 @@ bunları kodda değil, **verinizde** gösterin — her bulgu bir sorgu ve bir ö
 `--idempotent-kapali` (idempotent üretici yalnızca `acks=all` ile çalışır; başka değerde kendiliğinden kapanır).
 
 ```bash
-# Akış: Kafka'ya sürekli olay (Ctrl+C ile durur)
-docker compose exec araclar python araclar/uretici.py --grup <kodunuz> --sablon log
-docker compose exec araclar python araclar/uretici.py --grup <kodunuz> --sablon iot --hiz 200 --sure 120
+# Toplu: S3'e 14 günlük 3.000.000 ham satış/iade/stok olayı ve boyut tabloları
+docker compose exec araclar python araclar/uretici.py --grup G221210044 --sablon satis --toplu 3000000 --gun 14
 
-# Toplu: S3'e geçmiş günlerin verisi (o şablonun eski ham verisi önce silinir; üstüne eklemek için --ekle)
-docker compose exec araclar python araclar/uretici.py --grup <kodunuz> --sablon satis --toplu 2000000 --gun 14
+# Akış: Kafka 'satislar' konusuna saniyede ~50 canlı olay (Ctrl+C ile durur)
+docker compose exec araclar python araclar/uretici.py --grup G221210044 --sablon satis --hiz 50
 
-# Tüm seçenekler
-docker compose exec araclar python araclar/uretici.py --help
+# Kırılma deneyi örneği (geç veri oranı %50):
+docker compose exec araclar python araclar/uretici.py --grup G221210044 --sablon satis --hiz 50 --gec-orani 0.5
 ```
 
 | Şablon | Kafka konusu | Anahtar | Alanlar |
@@ -197,31 +182,38 @@ Aynı grup kodu her çalıştırmada **aynı** veriyi üretir; ölçümlerinizi 
 
 ## 5. İşleri çalıştırmak
 
-```bash
-# Toplu hat (önce toplu veri üretin)
-docker compose exec spark spark-submit is/toplu_is.py --sablon log
+# 1) Senaryo kartı ve 14 günlük 3.000.000 ham satış verisi üretimi
+docker compose exec araclar python araclar/senaryo.py --grup G221210044 --sablon satis
+docker compose exec araclar python araclar/uretici.py --grup G221210044 --sablon satis --toplu 3000000 --gun 14
 
-# Akış hattı (iki ayrı terminal)
-docker compose exec araclar python araclar/uretici.py --grup <kodunuz> --sablon iot --hiz 50
-docker compose exec spark spark-submit is/akis_iskelet.py --sablon iot
-#   çıktıyı S3'e yazmak için:  ... akis_iskelet.py --sablon iot --cikti s3
+# 2) Toplu hat (Batch), bölümleme, Delta Lake, servis deposu ve arama/pano
+docker compose exec spark spark-submit is/adim6_olcum.py        # JSON→Parquet (snappy/zstd/gzip) ve kirli veri
+docker compose exec spark spark-submit is/adim7_bolumleme.py    # bölüm anahtarı, sıcak nokta, tekrar etkisi
+docker compose exec spark spark-submit is/toplu_is.py           # S3/S4 sorguları, explain(), performans, CSV
+docker compose exec spark spark-submit is/adim10_delta.py       # Delta sürümleri ve zaman yolculuğu
+docker compose exec araclar python is/adim9_servis.py           # MongoDB servis deposu + p50/p99 gecikme
+docker compose exec araclar python is/adim12_arama_pano.py      # Elasticsearch Türkçe analizör, arama ve toplama
+docker compose exec araclar python is/grafik_ciz.py             # Analiz grafikleri (gerekirse: pip install matplotlib)
 
-# Arama (şablon 1 ve 4)
-docker compose --profile arama up -d
-docker compose exec araclar python araclar/arama_ornek.py --sorgu "ihracatımızdan"
+# 3) Akış hattı (Streaming — iki ayrı terminalde)
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists --topic satislar --partitions 6 --replication-factor 1
+# Terminal 1 (Üretici):
+docker compose exec araclar python araclar/uretici.py --grup G221210044 --sablon satis --hiz 50
+# Terminal 2 (Spark Structured Streaming → S3 Delta):
+docker compose exec spark spark-submit is/akis_iskelet.py --cikti s3
 
-# Servis deposu örneği (MongoDB) — Python'dan pymongo ile: mongodb://mongo:27017
-docker compose --profile servis up -d
+# 4) Akış çıktısı ve yeniden başlatma / Delta sürüm kontrolü
+docker compose exec spark spark-submit is/adim11_kontrol.py
 
-# DuckDB ile S3'teki Parquet'i sorgulamak (araclar kapsayıcısında Python)
-docker compose exec araclar python -c "import duckdb; c=duckdb.connect(); c.execute(\"INSTALL httpfs; LOAD httpfs; SET s3_endpoint='s3:8333'; SET s3_use_ssl=false; SET s3_url_style='path'; SET s3_access_key_id='bsm461'; SET s3_secret_access_key='bsm461-gizli'; SET s3_region='us-east-1'\"); print(c.sql(\"SELECT durum, count(*) FROM 's3://islenmis/log/*/*.parquet' GROUP BY 1 ORDER BY 2 DESC\"))"
-```
+Arayüzler:
 
-Kendi dosyalarınızı `kit/is/` ya da `kit/` altındaki herhangi bir klasöre koyun; kapsayıcılar `kit/` klasörünü
-`/kit` olarak görür. Bilgisayarınızda düzenlediğiniz dosya anında kapsayıcının içinde de değişir.
+Spark UI (iş çalışırken): http://localhost:4040
 
-**Spark UI:** bir iş çalışırken `http://localhost:4040` adresini açın. Aşama, görev süresi dağılımı ve shuffle
-boyutu burada görünür (H7). İş bitince arayüz de kapanır.
+Kibana Panosu: http://localhost:5601
+
+Elasticsearch: http://localhost:9200 · MongoDB: mongodb://localhost:27017 · SeaweedFS S3: http://localhost:8333
+
+ℹ️ Not: is/adim9_servis.py ve is/grafik_ciz.py host üzerinde çalışır (pymongo ve matplotlib gerektirir). adim9_servis.py içinde bağlantı adresi mongo:27017 olarak ayarlandıysa docker compose exec araclar python is/adim9_servis.py ile çalıştırın.
 
 ---
 
