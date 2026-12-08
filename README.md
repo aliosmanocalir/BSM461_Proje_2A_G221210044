@@ -181,7 +181,7 @@ Aynı grup kodu her çalıştırmada **aynı** veriyi üretir; ölçümlerinizi 
 ---
 
 ## 5. İşleri çalıştırmak
-
+```bash
 # 1) Senaryo kartı ve 14 günlük 3.000.000 ham satış verisi üretimi
 docker compose exec araclar python araclar/senaryo.py --grup G221210044 --sablon satis
 
@@ -211,7 +211,7 @@ docker compose exec spark spark-submit is/akis_iskelet.py --cikti s3
 
 # 4) Akış çıktısı ve yeniden başlatma / Delta sürüm kontrolü
 docker compose exec spark spark-submit is/adim11_kontrol.py
-
+```
 Arayüzler:
 
 Spark UI (iş çalışırken): http://localhost:4040
