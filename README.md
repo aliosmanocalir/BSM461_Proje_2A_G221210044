@@ -244,7 +244,7 @@ docker compose --profile arama --profile pano --profile servis down -v   # kapsa
 
 ---
 
-## 8. Bilinçli sadeleştirmeler — raporunuzda tartışın
+## 8. Bilinçli sadeleştirmeler 
 
 Kit **tek bilgisayarda** çalışmak için sadeleştirildi. Gerçek bir sistemde bunların hepsi farklıdır, ve
 "Bu sistem nerede kırılır?" bölümünüz için iyi başlangıç noktalarıdır:
