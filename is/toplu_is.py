@@ -1,4 +1,5 @@
 import os
+import csv
 import time
 import io
 import contextlib
@@ -49,6 +50,14 @@ def soru4_sorgusu(use_broadcast=True):
         .orderBy(col("toplam_gelir").desc()) \
         .limit(10)
 
+def kaydet_csv(df, dosya_yolu):
+    satirlar = df.collect()
+    with open(dosya_yolu, "w", newline="", encoding="utf-8") as f:
+        yazici = csv.writer(f)
+        yazici.writerow(df.columns)
+        for s in satirlar:
+            yazici.writerow(list(s))
+
 # 2. EXPLAIN PLANINI kanit/explain-1.txt DOSYASINA KAYDET
 print("\n[1/4] Explain planı kanit/explain-1.txt dosyasına yazılıyor...")
 buf = io.StringIO()
@@ -92,8 +101,8 @@ print(f"Hızlanma Oranı                     : {hizlanma}x")
 
 # 4. GRAFİKLER İÇİN KÜÇÜLTÜLMÜŞ SONUÇLARI CSV OLARAK KAYDET
 print("\n[3/4] Grafik verileri kanit/ klasörüne kaydediliyor...")
-soru3_sorgusu(use_broadcast=True).toPandas().to_csv("kanit/soru3_sonuc.csv", index=False)
-soru4_sorgusu(use_broadcast=True).toPandas().to_csv("kanit/soru4_sonuc.csv", index=False)
+kaydet_csv(soru3_sorgusu(use_broadcast=True), "kanit/soru3_sonuc.csv")
+kaydet_csv(soru4_sorgusu(use_broadcast=True), "kanit/soru4_sonuc.csv")
 
 print("\n--- SORU 3 (İlk 10) ---")
 soru3_sorgusu(use_broadcast=True).show(truncate=False)
