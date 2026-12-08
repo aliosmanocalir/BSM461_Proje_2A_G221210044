@@ -184,15 +184,22 @@ Aynı grup kodu her çalıştırmada **aynı** veriyi üretir; ölçümlerinizi 
 
 # 1) Senaryo kartı ve 14 günlük 3.000.000 ham satış verisi üretimi
 docker compose exec araclar python araclar/senaryo.py --grup G221210044 --sablon satis
+
 docker compose exec araclar python araclar/uretici.py --grup G221210044 --sablon satis --toplu 3000000 --gun 14
 
 # 2) Toplu hat (Batch), bölümleme, Delta Lake, servis deposu ve arama/pano
 docker compose exec spark spark-submit is/adim6_olcum.py        # JSON→Parquet (snappy/zstd/gzip) ve kirli veri
+
 docker compose exec spark spark-submit is/adim7_bolumleme.py    # bölüm anahtarı, sıcak nokta, tekrar etkisi
+
 docker compose exec spark spark-submit is/toplu_is.py           # S3/S4 sorguları, explain(), performans, CSV
+
 docker compose exec spark spark-submit is/adim10_delta.py       # Delta sürümleri ve zaman yolculuğu
+
 docker compose exec araclar python is/adim9_servis.py           # MongoDB servis deposu + p50/p99 gecikme
+
 docker compose exec araclar python is/adim12_arama_pano.py      # Elasticsearch Türkçe analizör, arama ve toplama
+
 docker compose exec araclar python is/grafik_ciz.py             # Analiz grafikleri (gerekirse: pip install matplotlib)
 
 # 3) Akış hattı (Streaming — iki ayrı terminalde)
